@@ -1,32 +1,41 @@
 document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-        const sections = document.querySelectorAll('#quien-soy, #gustos, #videojuegos, #redes, #proyectos');
-        const navLinks = document.querySelectorAll('.nav-btn');
-        
-        const observer = new IntersectionObserver((entries) => {
-            let activeSection = '';
-            
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const threshold = entry.target.id === 'proyectos' ? 0.05 : 0.1;
-                    if (entry.intersectionRatio > threshold) {
-                        activeSection = entry.target.id;
-                    }
+    const sections = document.querySelectorAll('#quien-soy, #gustos, #videojuegos, #redes, #proyectos');
+    const navLinks = document.querySelectorAll('.nav-btn');
+    const navbar = document.querySelector('.navbar');
+
+    if (!sections.length || !navLinks.length) return;
+
+    function updateActiveNav() {
+        if (window.isManualScrolling) return;
+
+        const navbarHeight = navbar ? navbar.offsetHeight : 100;
+        const scrollPosition = window.scrollY + navbarHeight + 60;
+        let currentSectionId = '';
+
+        // Si el usuario llegó al fondo de la página, activa la última sección (#proyectos)
+        const reachedBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 25);
+
+        if (reachedBottom) {
+            currentSectionId = sections[sections.length - 1].id;
+        } else {
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.offsetHeight;
+
+                if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
+                    currentSectionId = section.id;
                 }
             });
-            
-            if (activeSection) {
-                navLinks.forEach(link => link.classList.remove('active'));
-                const activeLink = document.querySelector(`a[href="#${activeSection}"].nav-btn`);
-                if (activeLink) {
-                    activeLink.classList.add('active');
-                }
-            }
-        }, {
-            threshold: [0.05, 0.1, 0.2, 0.3, 0.4],  
-            rootMargin: window.innerWidth <= 767 ? '-30% 0px -50% 0px' : '-15% 0px -65% 0px'  
-        });
-        
-        sections.forEach(section => observer.observe(section));
-    }, 100);
+        }
+
+        if (currentSectionId) {
+            navLinks.forEach(link => {
+                link.classList.toggle('active', link.getAttribute('href') === `#${currentSectionId}`);
+            });
+        }
+    }
+
+    window.addEventListener('scroll', updateActiveNav, { passive: true });
+    window.addEventListener('resize', updateActiveNav);
+    updateActiveNav();
 });
